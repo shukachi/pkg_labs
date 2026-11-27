@@ -1,1 +1,0 @@
-# Rasterization algorithms package
