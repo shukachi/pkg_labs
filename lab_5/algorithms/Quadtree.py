@@ -1,19 +1,3 @@
-"""Quadtree на массивах (без объектов-узлов), сортировка по кривой Мортона.
-
-Построение
-  * Корень — квадрат, накрывающий все данные. Отрезок кладётся в САМЫЙ ГЛУБОКИЙ узел
-    (глубина <= max_depth), целиком содержащий его габарит; дублей нет.
-  * Ключ отрезка = morton(начало ячейки) * 16 + глубина. Сортировка по ключу даёт обход
-    в прямом порядке: поддерево любого узла — непрерывный диапазон индексов, его границы
-    находятся двоичным поиском (searchsorted).
-Запрос окна (по уровням, векторно)
-  * ячейка вне окна — пропуск (всё поддерево);
-  * ячейка целиком внутри окна — весь диапазон поддерева принимается без отсечения (O(1) на кластер);
-  * ячейка пересекает границу — её собственные отрезки идут на AABB-префильтр + Лианг–Барски,
-    а в детей спускаемся только если в их поддеревьях есть отрезки.
-Динамика: Update() переносит изменённые отрезки в небольшой буфер «дельта» (старые помечаются
-мёртвыми); буфер отсекается перебором, при переполнении — Rebuild().
-"""
 import time
 from typing import Dict, Optional
 
@@ -107,7 +91,6 @@ class Quadtree:
         self.dcoord = np.empty((4, 0))
         self.build_ms = (time.perf_counter() - t0) * 1000.0
 
-    # ---------------------------------------------------------------- обход
     def _Traverse(self, rect: Rect):
         D = self.D
         cx = np.zeros(1, dtype=np.int64)
@@ -120,8 +103,6 @@ class Quadtree:
             sh = D - d
             m0 = _Morton(cx << sh, cy << sh)
             span = np.int64(1) << (2 * sh)
-            # поддерево ячейки глубины d: ключи [m0*16 + d, (m0+span)*16). Нижняя граница именно
-            # m0*16 + d, иначе в диапазон попадут отрезки предков с тем же началом ячейки.
             lo = np.searchsorted(self.ks, m0 * 16 + d, "left")
             hi = np.searchsorted(self.ks, (m0 + span) * 16, "left")
             nz = hi > lo
@@ -160,14 +141,12 @@ class Quadtree:
         cat = lambda L: np.concatenate(L) if L else empty
         return cat(fl), cat(fh), cat(ol), cat(oh), visited
 
-    # ---------------------------------------------------------------- запрос
     def Query(self, rect: Rect, want_ids: bool = False):
-        """Возвращает (cx1, cy1, cx2, cy2, ids|None, stats)."""
         t0 = time.perf_counter()
         fl, fh, ol, oh, visited = self._Traverse(rect)
         t1 = time.perf_counter()
         fl, fh = _MergeRanges(fl, fh)
-        parts = []              # кортежи (x1, y1, x2, y2, ids|None)
+        parts = []
         n_full = 0
 
         if fl.size:
@@ -219,9 +198,7 @@ class Quadtree:
         }
         return out[0], out[1], out[2], out[3], ids, stats
 
-    # ---------------------------------------------------------------- динамика
     def Update(self, pos: np.ndarray, coords: np.ndarray) -> None:
-        """Заменяет отрезки на отсортированных позициях pos (уникальные) значениями coords (4 x k)."""
         pos = np.asarray(pos, dtype=np.int64)
         slots = self.dslot[pos]
         new = slots < 0

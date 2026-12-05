@@ -1,4 +1,3 @@
-
 from typing import Tuple, List, Optional
 import math
 
@@ -11,7 +10,7 @@ class GridTarget(IRasterTarget):
         self.Width = width
         self.Height = height
         self.intensity_grid = [[0.0] * width for _ in range(height)]
-    
+
     def SetPixel(self, x: int, y: int, intensity: float) -> None:
         if 0 <= x < self.Width and 0 <= y < self.Height:
             self.intensity_grid[y][x] = intensity

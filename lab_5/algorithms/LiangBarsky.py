@@ -1,9 +1,3 @@
-"""Алгоритм Лианга–Барски (параметрический подход).
-
-Отрезок P(t) = P1 + t*(P2 - P1), t in [0, 1]. Для каждой границы p*t <= q.
-|p| <= ε означает параллельность границе: тогда q < -ε -> отрезок снаружи.
-Окно замкнутое: отрезок на границе виден.
-"""
 from typing import Optional
 
 from core.Eps import EPS, IsZero, Gt, Lt
@@ -22,7 +16,7 @@ def Clip(seg: Segment, rect: Rect, ops: Optional[OpCounter] = None) -> Optional[
                  (-dy, y1 - rect.ymin), (dy, rect.ymax - y1)):
         n_cmp += 1
         if IsZero(p):
-            if q < -EPS:                # параллельно границе и снаружи
+            if q < -EPS:
                 if ops is not None:
                     ops.Add(add=6, cmp=n_cmp, div=n_div)
                 return None
@@ -30,14 +24,14 @@ def Clip(seg: Segment, rect: Rect, ops: Optional[OpCounter] = None) -> Optional[
         r = q / p
         n_div += 1
         n_cmp += 2
-        if p < 0:                       # вход в полуплоскость
+        if p < 0:
             if Gt(r, t1):
                 if ops is not None:
                     ops.Add(add=6, cmp=n_cmp, div=n_div)
                 return None
             if r > t0:
                 t0 = r
-        else:                           # выход из полуплоскости
+        else:
             if Lt(r, t0):
                 if ops is not None:
                     ops.Add(add=6, cmp=n_cmp, div=n_div)
@@ -45,11 +39,11 @@ def Clip(seg: Segment, rect: Rect, ops: Optional[OpCounter] = None) -> Optional[
             if r < t1:
                 t1 = r
 
-    if t1 < t0:                         # t0 > t1 в пределах ε: отрезок вырождается в точку касания
+    if t1 < t0:
         t1 = t0
 
     n_mul = 0
-    n_add = 6                           # dx, dy и 4 значения q
+    n_add = 6
     nx1, ny1, nx2, ny2 = x1, y1, x2, y2
     if t0 > 0.0:
         nx1, ny1 = x1 + t0 * dx, y1 + t0 * dy

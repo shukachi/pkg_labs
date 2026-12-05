@@ -21,7 +21,6 @@ def Square(x0, y0, x1, y1):
 
 
 def GridArea(rings, rect, n=600):
-    """Эталон: площадь области rings (even-odd) внутри rect по сетке точек."""
     xs = rect.xmin + (np.arange(n) + 0.5) / n * rect.Width
     ys = rect.ymin + (np.arange(n) + 0.5) / n * rect.Height
     X, Y = np.meshgrid(xs, ys)
@@ -58,7 +57,7 @@ class TestSegmentsConvex(unittest.TestCase):
         self.assertIsNone(CyrusBeck.Clip((6, 6, 9, 9), tri))
 
     def test_cw_input_is_oriented(self):
-        tri = ConvexClipper([(0, 10), (10, 0), (0, 0)])         # по часовой
+        tri = ConvexClipper([(0, 10), (10, 0), (0, 0)])
         self.assertIsNotNone(CyrusBeck.Clip((1, 1, 2, 2), tri))
 
     def test_concave_clipper_rejected(self):
@@ -88,7 +87,7 @@ class TestSutherlandHodgman(unittest.TestCase):
         self.assertEqual(SutherlandHodgman.Clip(Square(20, 20, 30, 30), WIN), [])
 
     def test_triangle_through_corner(self):
-        tri = [(-5, 5), (5, -5), (5, 5)]            # ребро проходит через вершину (0, 0)
+        tri = [(-5, 5), (5, -5), (5, 5)]
         r = SutherlandHodgman.Clip(tri, WIN)
         self.assertAlmostEqual(abs(SignedArea(r)), 25.0, places=5)
 
@@ -99,7 +98,6 @@ class TestSutherlandHodgman(unittest.TestCase):
 
 class TestWeilerAtherton(unittest.TestCase):
     def Area(self, rings):
-        """Площадь области результата по правилу чётности (кольца результата не пересекаются)."""
         return GridArea(rings, Rect(-1, -1, 11, 11), 800) if rings else 0.0
 
     def test_simple_overlap(self):
@@ -108,23 +106,21 @@ class TestWeilerAtherton(unittest.TestCase):
         self.assertAlmostEqual(abs(SignedArea(r[0])), 25.0, places=6)
 
     def test_trivial_branches(self):
-        self.assertEqual(WeilerAtherton.Clip([Square(20, 20, 30, 30)], WIN), [])           # снаружи
-        r = WeilerAtherton.Clip([Square(2, 2, 4, 4)], WIN)                                  # внутри
+        self.assertEqual(WeilerAtherton.Clip([Square(20, 20, 30, 30)], WIN), [])
+        r = WeilerAtherton.Clip([Square(2, 2, 4, 4)], WIN)
         self.assertAlmostEqual(abs(SignedArea(r[0])), 4.0, places=6)
-        r = WeilerAtherton.Clip([Square(-5, -5, 15, 15)], WIN)                              # окно внутри
+        r = WeilerAtherton.Clip([Square(-5, -5, 15, 15)], WIN)
         self.assertEqual(len(r), 1)
         self.assertAlmostEqual(abs(SignedArea(r[0])), 100.0, places=6)
 
     def test_concave_splits_into_two(self):
-        """«П»-образная фигура, окно срезает перемычку -> две изолированные части."""
         u = [(1, 1), (9, 1), (9, 9), (7, 9), (7, 3), (3, 3), (3, 9), (1, 9)]
         win = ConvexClipper.FromRect(Rect(0, 5, 10, 10))
         r = WeilerAtherton.Clip([u], win)
         self.assertEqual(len(r), 2)
-        self.assertAlmostEqual(sum(abs(SignedArea(x)) for x in r), 2 * 2 * 4, places=5)   # две ножки 2x4
+        self.assertAlmostEqual(sum(abs(SignedArea(x)) for x in r), 2 * 2 * 4, places=5)
 
     def test_sh_gives_bridge_on_same_input(self):
-        """Демонстрация ограничения Сазерленда–Ходжмана: на той же фигуре он даёт одно кольцо."""
         u = [(1, 1), (9, 1), (9, 9), (7, 9), (7, 3), (3, 3), (3, 9), (1, 9)]
         win = ConvexClipper.FromRect(Rect(0, 5, 10, 10))
         self.assertEqual(len(WeilerAtherton.Clip([u], win)), 2)
@@ -135,14 +131,14 @@ class TestWeilerAtherton(unittest.TestCase):
         hole = Square(3, 3, 7, 7)
         r = WeilerAtherton.Clip([outer, hole], WIN)
         self.assertAlmostEqual(self.Area(r), 100 - 16, delta=0.5)
-        self.assertEqual(len(r), 2)                          # внешний контур окна + дыра
+        self.assertEqual(len(r), 2)
 
     def test_hole_partially_outside_window(self):
         outer = Square(-5, -5, 15, 15)
-        hole = Square(7, 3, 13, 7)                           # дыра частично за правой границей
+        hole = Square(7, 3, 13, 7)
         r = WeilerAtherton.Clip([outer, hole], WIN)
         self.assertAlmostEqual(self.Area(r), 100 - 3 * 4, delta=0.5)
-        self.assertEqual(len(r), 1)                          # дыра «вскрывается» в границу окна
+        self.assertEqual(len(r), 1)
 
     def test_hole_fully_outside_window(self):
         r = WeilerAtherton.Clip([Square(-50, -50, 50, 50), Square(20, 20, 30, 30)], WIN)
@@ -156,25 +152,24 @@ class TestWeilerAtherton(unittest.TestCase):
         self.assertAlmostEqual(abs(SignedArea(r[0])), 25.0, places=5)
 
     def test_edge_exactly_through_two_vertices(self):
-        tri = [(-5, -5), (15, 15), (-5, 15)]                 # диагональ окна
+        tri = [(-5, -5), (15, 15), (-5, 15)]
         r = WeilerAtherton.Clip([tri], WIN)
         self.assertEqual(len(r), 1)
         self.assertAlmostEqual(abs(SignedArea(r[0])), 50.0, places=5)
 
     def test_vertex_on_window_edge(self):
-        poly = [(5, 0), (12, 5), (5, 10), (-2, 5)]           # вершины (5,0) и (5,10) на границе
+        poly = [(5, 0), (12, 5), (5, 10), (-2, 5)]
         r = WeilerAtherton.Clip([poly], WIN)
         self.assertEqual(len(r), 1)
         ref = GridArea([poly], Rect(0, 0, 10, 10))
         self.assertAlmostEqual(abs(SignedArea(r[0])), ref, delta=0.3)
 
     def test_edge_along_window_border(self):
-        """Многоугольник касается границы окна изнутри и снаружи."""
-        inner = Square(0, 0, 5, 5)                           # два ребра на границе окна
+        inner = Square(0, 0, 5, 5)
         r = WeilerAtherton.Clip([inner], WIN)
         self.assertEqual(len(r), 1)
         self.assertAlmostEqual(abs(SignedArea(r[0])), 25.0, places=6)
-        outer = Square(10, 0, 15, 5)                         # только касается по ребру x=10
+        outer = Square(10, 0, 15, 5)
         self.assertEqual(WeilerAtherton.Clip([outer], WIN), [])
 
     def test_polygon_equals_window(self):
@@ -183,7 +178,7 @@ class TestWeilerAtherton(unittest.TestCase):
         self.assertAlmostEqual(abs(SignedArea(r[0])), 100.0, places=6)
 
     def test_self_intersecting_bowtie(self):
-        bow = [(2, 2), (8, 8), (8, 2), (2, 8)]               # «бабочка»: две части по even-odd
+        bow = [(2, 2), (8, 8), (8, 2), (2, 8)]
         r = WeilerAtherton.Clip([bow], WIN)
         self.assertAlmostEqual(self.Area(r), GridArea([bow], Rect(0, 0, 10, 10)), delta=0.5)
         self.assertEqual(len(r), 2)
@@ -192,7 +187,7 @@ class TestWeilerAtherton(unittest.TestCase):
         pts = []
         for k in range(5):
             a = math.pi / 2 + k * 4 * math.pi / 5
-            pts.append((5 + 8 * math.cos(a), 5 + 8 * math.sin(a)))     # пентаграмма {5/2}
+            pts.append((5 + 8 * math.cos(a), 5 + 8 * math.sin(a)))
         r = WeilerAtherton.Clip([pts], WIN)
         ref = GridArea([pts], Rect(0, 0, 10, 10))
         self.assertAlmostEqual(self.Area(r), ref, delta=0.6)

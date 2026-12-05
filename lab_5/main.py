@@ -13,12 +13,12 @@ from ui.Scene import ALGORITHMS, EXAMPLES, Scene
 
 C = {
     "bg": "#ffffff", "grid": "#ececec", "axis": "#333333", "text": "#555555",
-    "window": "#d62728",        # отсекающее окно — красный
-    "orig": "#1f77b4",          # исходные отрезки/многоугольники — синий
-    "result": "#2ca02c",        # видимые части — зелёный
+    "window": "#d62728",
+    "orig": "#1f77b4",
+    "result": "#2ca02c",
     "hole": "#ff7f0e",
 }
-HIT = 8                         # радиус захвата мышью, px
+HIT = 8
 MAX_DRAWN = 20000
 
 
@@ -33,7 +33,7 @@ class ClippingApp:
         self.result = None
         self.drag = None
         self.photo = None
-        self.pending = []                      # вершины создаваемого кольца / первая точка отрезка
+        self.pending = []
         self.redraw_job = None
 
         self.algo = tk.IntVar(value=0)
@@ -48,7 +48,6 @@ class ClippingApp:
         self.BuildCanvas()
         self.LoadExample("Отрезки: общий пример")
 
-    # ------------------------------------------------------------------ UI
     def BuildMenu(self):
         mb = tk.Menu(self.root)
         self.root.config(menu=mb)
@@ -127,7 +126,6 @@ class ClippingApp:
         cv.bind("<Escape>", lambda e: self.ResetPending())
         self.root.bind("<Escape>", lambda e: self.ResetPending())
 
-    # ------------------------------------------------------------------ данные / вычисление
     def LoadExample(self, name: str):
         kind, data, rect, algo = EXAMPLES[name]
         self.example_cb.set(name)
@@ -197,7 +195,6 @@ class ClippingApp:
         self.stats.insert("1.0", "\n".join(lines))
         self.stats.config(state="disabled")
 
-    # ------------------------------------------------------------------ отрисовка
     def OnResize(self, e):
         self.view.Resize(e.width, e.height)
         self.Redraw()
@@ -210,7 +207,6 @@ class ClippingApp:
         w, h = v.w, v.h
         many = len(sc.segments) > MAX_DRAWN
 
-        # --- многоугольники: заливка с дырами через Pillow ---
         if sc.rings and self.show_orig.get():
             self.PaintLayer(FillRings(sc.rings, v, C["orig"], 55, (w, h)))
             for ring in sc.rings:
@@ -223,7 +219,6 @@ class ClippingApp:
                 pts = [c for p in ring for c in v.W2S(p[0], p[1])]
                 cv.create_polygon(pts, outline=C["result"], fill="", width=2)
 
-        # --- отрезки ---
         if self.show_orig.get() and not many:
             for s in sc.segments:
                 x1, y1 = v.W2S(s[0], s[1])
@@ -233,7 +228,7 @@ class ClippingApp:
             for _, s in res.segs:
                 x1, y1 = v.W2S(s[0], s[1])
                 x2, y2 = v.W2S(s[2], s[3])
-                if abs(x1 - x2) < 1.0 and abs(y1 - y2) < 1.0:       # точка — рисуем маркером
+                if abs(x1 - x2) < 1.0 and abs(y1 - y2) < 1.0:
                     cv.create_oval(x1 - 4, y1 - 4, x2 + 4, y2 + 4, fill=C["result"], outline="")
                 else:
                     cv.create_line(x1, y1, x2, y2, fill=C["result"], width=3, capstyle="round")
@@ -241,7 +236,6 @@ class ClippingApp:
             cv.create_text(10, 10, anchor="nw", fill=C["text"], text=f"{len(sc.segments)} отрезков: "
                            "для них используйте окно «Большие данные»")
 
-        # --- отсекатель ---
         if self.UsesPolyClip():
             pts = [c for p in sc.clip_poly for c in v.W2S(p[0], p[1])]
             cv.create_polygon(pts, outline=C["window"], fill="", width=3)
@@ -256,7 +250,6 @@ class ClippingApp:
             for x, y in ((x1, y1), (x2, y1), (x2, y2), (x1, y2)):
                 cv.create_rectangle(x - 4, y - 4, x + 4, y + 4, fill=C["window"], outline="white")
 
-        # --- точки ---
         if self.show_points.get() and not many:
             for s in sc.segments:
                 for (x, y) in ((s[0], s[1]), (s[2], s[3])):
@@ -269,7 +262,6 @@ class ClippingApp:
         if res and res.error:
             cv.create_text(w / 2, 20, text=res.error, fill=C["window"], font=("Segoe UI", 11, "bold"))
 
-        # --- создаваемая фигура ---
         if self.pending:
             pts = [v.W2S(*p) for p in self.pending]
             for (x, y) in pts:
@@ -290,9 +282,7 @@ class ClippingApp:
         self._photos.append(photo)
         self.canvas.create_image(0, 0, anchor="nw", image=photo)
 
-    # ------------------------------------------------------------------ мышь
     def HitTest(self, sx, sy):
-        """Что под курсором: ('win', i) | ('wpoly', i) | ('segpt', i, k) | ('ringpt', i, j) | ('seg', i) | ..."""
         v, sc = self.view, self.scene
         if self.UsesPolyClip():
             for i, p in enumerate(sc.clip_poly):
@@ -429,7 +419,7 @@ class ClippingApp:
                 y1 = wy
             if name in ("bl", "br", "b"):
                 y0 = wy
-            sc.rect = Rect(x0, y0, x1, y1)           # можно «перевернуть» — нормализуем при отпускании
+            sc.rect = Rect(x0, y0, x1, y1)
         d["moved"] = True
         self.Recompute()
 
@@ -486,7 +476,6 @@ class ClippingApp:
         self.pending = []
         self.Redraw()
 
-    # ------------------------------------------------------------------ команды
     def RandomN(self):
         n = simpledialog.askinteger("Случайные отрезки", f"Сколько отрезков (1…{MAX_DRAWN})?",
                                     initialvalue=200, minvalue=1, maxvalue=MAX_DRAWN, parent=self.root)

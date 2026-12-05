@@ -1,5 +1,3 @@
-#!/usr/bin/env python3
-"""Nonlinear filters based on order statistics."""
 import numpy as np
 from concurrent.futures import ThreadPoolExecutor
 from numpy.lib.stride_tricks import sliding_window_view
@@ -7,15 +5,12 @@ from processing import buffer
 
 
 def _as_gray(image: np.ndarray) -> np.ndarray:
-    """Convert image to grayscale float64."""
     if image.ndim >= 3 and image.shape[-1] in (3, 4):
-        # Standard RGB to grayscale weights
         return np.dot(image[..., :3], [0.2989, 0.5870, 0.1140]).astype(np.float64)
     return image.astype(np.float64)
 
 
 def _apply_per_channel(image: np.ndarray, func, *args, **kwargs) -> np.ndarray:
-    """Apply a single-channel 2D func to each color channel independently."""
     if image.ndim < 3:
         return func(image, *args, **kwargs)
     has_alpha = image.shape[-1] == 4
@@ -27,31 +22,19 @@ def _apply_per_channel(image: np.ndarray, func, *args, **kwargs) -> np.ndarray:
 
 
 def _sliding_windows(image: np.ndarray, ksize: int, padding: str = "reflect") -> np.ndarray:
-    """Create sliding window view of image with padding."""
     pad = ksize // 2
     padded = buffer.pad(image, pad, padding)
-    # Sliding window view
-    return sliding_window_view(padded, (ksize, ksize))  # (H, W, k, k)
+    return sliding_window_view(padded, (ksize, ksize))
 
 
 def _sorted_windows(image: np.ndarray, ksize: int, padding: str = "reflect") -> np.ndarray:
-    """Get sorted window values for each pixel."""
     windows = _sliding_windows(image, ksize, padding)
-    # Flatten last two dimensions and sort
     h, w, k1, k2 = windows.shape
     flat = windows.reshape(h, w, k1 * k2)
     return np.sort(flat, axis=-1)
 
 
 def _streaming_minmax_1d(arr: np.ndarray, k: int, op: str) -> np.ndarray:
-    """Sliding window min/max along the last axis (van Herk / Gil-Werman).
-
-    Runs in O(n) instead of O(n*k): the array is split into contiguous
-    blocks of length k, with a running min/max accumulated from the left
-    (g) and from the right (h) inside each block. Since the window length
-    equals the block length, any window overlaps at most two adjacent
-    blocks, so its min/max is just op(h[i], g[i + k - 1]).
-    """
     n_pad = arr.shape[-1]
     n_out = n_pad - k + 1
     nblocks = -(-n_pad // k)
@@ -72,7 +55,6 @@ def _streaming_minmax_1d(arr: np.ndarray, k: int, op: str) -> np.ndarray:
 
 
 def _separable_minmax(image: np.ndarray, ksize: int, padding: str, op: str) -> np.ndarray:
-    """Full 2D min/max filter for a square ksize x ksize window via two 1D passes."""
     half = ksize // 2
     padded = buffer.pad(image, half, padding)
     rows = _streaming_minmax_1d(padded, ksize, op)
@@ -88,7 +70,6 @@ def _median_filter_gray(image: np.ndarray, ksize: int, padding: str) -> np.ndarr
 
 
 def median_filter(image: np.ndarray, ksize: int = 3, padding: str = "reflect") -> np.ndarray:
-    """Median filter (order statistic filter with median)."""
     if ksize % 2 == 0:
         ksize += 1
     if image.ndim < 3:
@@ -102,7 +83,6 @@ def _min_filter_gray(image: np.ndarray, ksize: int, padding: str) -> np.ndarray:
 
 
 def min_filter(image: np.ndarray, ksize: int = 3, padding: str = "reflect") -> np.ndarray:
-    """Minimum filter (erosion)."""
     if ksize % 2 == 0:
         ksize += 1
     if image.ndim < 3:
@@ -116,7 +96,6 @@ def _max_filter_gray(image: np.ndarray, ksize: int, padding: str) -> np.ndarray:
 
 
 def max_filter(image: np.ndarray, ksize: int = 3, padding: str = "reflect") -> np.ndarray:
-    """Maximum filter (dilation)."""
     if ksize % 2 == 0:
         ksize += 1
     if image.ndim < 3:
@@ -133,7 +112,6 @@ def _percentile_filter_gray(image: np.ndarray, ksize: int, p: float, padding: st
 
 
 def percentile_filter(image: np.ndarray, ksize: int = 3, p: float = 50.0, padding: str = "reflect") -> np.ndarray:
-    """Order statistic filter at given percentile p (0-100)."""
     if ksize % 2 == 0:
         ksize += 1
     if image.ndim < 3:
@@ -154,7 +132,6 @@ def _alpha_trimmed_mean_filter_gray(image: np.ndarray, ksize: int, alpha: float,
 
 
 def alpha_trimmed_mean_filter(image: np.ndarray, ksize: int = 3, alpha: float = 0.2, padding: str = "reflect") -> np.ndarray:
-    """Alpha-trimmed mean filter."""
     if ksize % 2 == 0:
         ksize += 1
     if image.ndim < 3:
@@ -187,7 +164,6 @@ def _adaptive_median_filter_gray(image: np.ndarray, max_ksize: int, start_ksize:
         assigned = assigned | take
         k += 2
 
-    # Max window reached for any still-unassigned pixel
     hp = max_ksize // 2
     ek = 2 * hp + 1
     sorted_vals = _sorted_windows(img, ek, padding)
@@ -198,7 +174,6 @@ def _adaptive_median_filter_gray(image: np.ndarray, max_ksize: int, start_ksize:
 
 
 def adaptive_median_filter(image: np.ndarray, max_ksize: int = 7, start_ksize: int = 3, padding: str = "reflect") -> np.ndarray:
-    """Adaptive median filter."""
     if image.ndim < 3:
         return _adaptive_median_filter_gray(image, max_ksize, start_ksize, padding)
     return _apply_per_channel(image, _adaptive_median_filter_gray, max_ksize, start_ksize, padding)
@@ -208,9 +183,7 @@ def _contraharmonic_mean_filter_gray(image: np.ndarray, ksize: int, Q: float, pa
     img = _as_gray(image)
     pad = ksize // 2
     padded = buffer.pad(img, pad, padding)
-    # Create uniform kernel for mean
     kernel = np.ones((ksize, ksize))
-    # Use convolution-like approach
     num = np.zeros_like(img)
     den = np.zeros_like(img)
     for di in range(ksize):
@@ -223,7 +196,6 @@ def _contraharmonic_mean_filter_gray(image: np.ndarray, ksize: int, Q: float, pa
 
 
 def contraharmonic_mean_filter(image: np.ndarray, ksize: int = 3, Q: float = 1.5, padding: str = "reflect") -> np.ndarray:
-    """Contraharmonic mean filter."""
     if ksize % 2 == 0:
         ksize += 1
     if image.ndim < 3:
@@ -232,12 +204,11 @@ def contraharmonic_mean_filter(image: np.ndarray, ksize: int = 3, Q: float = 1.5
 
 
 def _bilateral_filter_gray(image: np.ndarray, ksize: int, sigma_spatial: float, sigma_range: float, padding: str) -> np.ndarray:
-    img = _as_gray(image) / 255.0  # Normalize
+    img = _as_gray(image) / 255.0
     h, w = img.shape
     pad = ksize // 2
     padded = buffer.pad(img, pad, padding)
 
-    # Precompute spatial Gaussian
     x = np.arange(-pad, pad + 1)
     y = np.arange(-pad, pad + 1)
     X, Y = np.meshgrid(x, y)
@@ -260,7 +231,6 @@ def _bilateral_filter_gray(image: np.ndarray, ksize: int, sigma_spatial: float, 
 
 
 def bilateral_filter(image: np.ndarray, ksize: int = 5, sigma_spatial: float = 1.5, sigma_range: float = 0.1, padding: str = "reflect") -> np.ndarray:
-    """Bilateral filter (edge-preserving smoothing)."""
     if ksize % 2 == 0:
         ksize += 1
     if image.ndim < 3:

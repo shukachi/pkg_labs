@@ -1,11 +1,3 @@
-"""Векторное отсечение больших наборов отрезков (numpy).
-
-* Outcodes / Classify — быстрая отбраковка по габаритам (AABB) на битовых масках uint8:
-  отрезок целиком снаружи, если (c1 & c2) != 0; целиком внутри, если (c1 | c2) == 0.
-  Обе проверки — только сравнения и битовые операции, без делений.
-* ClipLB — векторный Лианг–Барски (та же ε-семантика, что и у скалярной версии).
-* ClipAll — префильтр + Лианг–Барски только для «неясного» остатка.
-"""
 import numpy as np
 
 from core.Eps import EPS
@@ -21,7 +13,6 @@ def Outcodes(x: np.ndarray, y: np.ndarray, rect: Rect) -> np.ndarray:
 
 
 def Classify(x1, y1, x2, y2, rect: Rect):
-    """(accept, reject, rest) — булевы маски."""
     c1 = Outcodes(x1, y1, rect)
     c2 = Outcodes(x2, y2, rect)
     accept = (c1 | c2) == 0
@@ -30,7 +21,6 @@ def Classify(x1, y1, x2, y2, rect: Rect):
 
 
 def ClipLB(x1, y1, x2, y2, rect: Rect):
-    """Векторный Лианг–Барски. Возвращает (valid, cx1, cy1, cx2, cy2)."""
     dx, dy = x2 - x1, y2 - y1
     t0 = np.zeros_like(dx)
     t1 = np.ones_like(dx)
@@ -52,8 +42,6 @@ def ClipLB(x1, y1, x2, y2, rect: Rect):
 
 
 def ClipAll(x1, y1, x2, y2, rect: Rect, prefilter: bool = True):
-    """Отсекает весь набор. Возвращает (cx1, cy1, cx2, cy2, sel, stats), sel — индексы исходных
-    отрезков, давших видимую часть. prefilter=False — «полный перебор»: Лианг–Барски для всех."""
     n = x1.shape[0]
     if not prefilter:
         ok, a, b, c, d = ClipLB(x1, y1, x2, y2, rect)

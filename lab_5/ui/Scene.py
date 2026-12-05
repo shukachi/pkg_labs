@@ -1,4 +1,3 @@
-"""Модель сцены: данные + вычисление отсечения выбранным алгоритмом."""
 import math
 import random
 import time
@@ -11,8 +10,6 @@ from core.Geometry import Rect
 from core.OpCounter import OpCounter
 from core.Polygon import DedupRing, SignedArea
 
-# (название, вид, функция). Виды: seg_rect — отрезки/окно, seg_poly — отрезки/выпуклый
-# многоугольник, poly — многоугольник/выпуклый отсекатель.
 ALGORITHMS = [
     ("Сазерленд–Коэн (отрезки)", "seg_rect"),
     ("Лианг–Барски (отрезки)", "seg_rect"),
@@ -22,13 +19,13 @@ ALGORITHMS = [
     ("Уайлер–Атертон (многоугольник)", "poly"),
 ]
 SEG_FUNCS = {0: CohenSutherland.Clip, 1: LiangBarsky.Clip, 2: MidPoint.Clip}
-OPS_LIMIT = 20000          # для статистики операций берём не более стольких отрезков
+OPS_LIMIT = 20000
 
 
 @dataclass
 class Result:
-    segs: List = field(default_factory=list)       # [(индекс исходного отрезка, (x1,y1,x2,y2))]
-    rings: List = field(default_factory=list)      # кольца результата (для многоугольников)
+    segs: List = field(default_factory=list)
+    rings: List = field(default_factory=list)
     ms: float = 0.0
     error: str = ""
     info: dict = field(default_factory=dict)
@@ -37,11 +34,10 @@ class Result:
 class Scene:
     def __init__(self):
         self.segments: List[list] = []
-        self.rings: List[list] = []                # кольца: [[x, y], ...]
+        self.rings: List[list] = []
         self.rect = Rect(0.0, 0.0, 10.0, 10.0)
         self.clip_poly: List[list] = [[2.0, 1.0], [9.0, 2.0], [8.0, 8.0], [3.0, 9.0], [0.5, 5.0]]
 
-    # ---------- вычисление ----------
     def Clipper(self, use_poly: bool) -> ConvexClipper:
         if use_poly:
             return ConvexClipper([tuple(p) for p in self.clip_poly])
@@ -92,7 +88,6 @@ class Scene:
         n = len(segs)
         return {"ops_n": n, "sc_mul": sc.mul, "sc_div": sc.div, "lb_mul": lb.mul, "lb_div": lb.div}
 
-    # ---------- данные ----------
     def Clear(self):
         self.segments.clear()
         self.rings.clear()
@@ -135,20 +130,19 @@ def _Star():
              5 + 8 * math.sin(math.pi / 2 + k * 4 * math.pi / 5)) for k in range(5)]
 
 
-# название -> (вид данных, данные, окно, рекомендуемый алгоритм)
 EXAMPLES = {
     "Отрезки: общий пример": ("seg", [
         (1, 1, 9, 9), (-3, 5, 13, 5), (5, -3, 5, 13), (-2, -2, -1, 12), (2, 8, 14, 11),
         (-4, 3, 4, 14), (6, 6, 15, 2), (12, 1, 12, 9), (3, 3, 4, 4), (-5, 9, 5, -1)],
         Rect(0, 0, 10, 10), 0),
     "Отрезки: границы и вершины (вырожденные)": ("seg", [
-        (0, 0, 10, 0), (0, 10, 10, 10), (0, 0, 0, 10), (10, 0, 10, 10),            # на сторонах окна
-        (-5, 0, 15, 0), (10, -5, 10, 15),                                            # вдоль границы, шире окна
-        (0, 0, 0, 0), (10, 0, 10, 0), (0, 10, 0, 10), (10, 10, 10, 10),            # точки в вершинах
-        (-1e-5, -1e-5, -1e-5, -1e-5),                                                # точка у вершины снаружи
-        (-5, -5, 15, 15), (-5, 15, 15, -5),                                          # диагонали через вершины
-        (-5, 5, 5, -5), (-5, 4, 4, -5),                                              # касание угла / промах
-        (-5, 5, 15, 5), (5, -5, 5, 15), (-5, 11, 15, 11)],                           # параллельные границам
+        (0, 0, 10, 0), (0, 10, 10, 10), (0, 0, 0, 10), (10, 0, 10, 10),
+        (-5, 0, 15, 0), (10, -5, 10, 15),
+        (0, 0, 0, 0), (10, 0, 10, 0), (0, 10, 0, 10), (10, 10, 10, 10),
+        (-1e-5, -1e-5, -1e-5, -1e-5),
+        (-5, -5, 15, 15), (-5, 15, 15, -5),
+        (-5, 5, 5, -5), (-5, 4, 4, -5),
+        (-5, 5, 15, 5), (5, -5, 5, 15), (-5, 11, 15, 11)],
         Rect(0, 0, 10, 10), 0),
     "Многоугольник: вогнутый, распад на части": ("poly", [
         [(1, 1), (9, 1), (9, 9), (7, 9), (7, 3), (3, 3), (3, 9), (1, 9)]], Rect(0, 5, 10, 10), 5),

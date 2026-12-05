@@ -1,12 +1,9 @@
-
 import numpy as np
 from PIL import Image
 from processing import filters, morphology
 
 
 def test_order_statistics():
-    """Test order statistics filters."""
-    # Create a synthetic test image
     x = np.linspace(0, 255, 512)
     y = np.linspace(0, 255, 512)
     X, Y = np.meshgrid(x, y)
@@ -37,10 +34,8 @@ def test_order_statistics():
 
 
 def test_morphology():
-    """Test morphological operations."""
-    # Create a binary test image
     img = np.zeros((100, 100), dtype=np.uint8)
-    img[25:75, 25:75] = 255  # White square
+    img[25:75, 25:75] = 255
 
     print("\nTesting morphological operations...")
     for shape in ["square", "cross", "diamond", "disk", "line_h", "line_v"]:
@@ -59,7 +54,6 @@ def test_morphology():
 
 
 def test_on_test_images():
-    """Test on actual test images."""
     print("\nTesting on test images...")
     test_files = [
         "test_images/noisy/noise_gauss_0.png",
@@ -73,7 +67,6 @@ def test_on_test_images():
             img = Image.open(test_file)
             img_array = np.array(img)
             result = filters.median_filter(img_array, 5)
-            # Save result
             out_file = f"test_outputs/{test_file.replace('.png', '_median.png')}"
             os.makedirs(os.path.dirname(out_file), exist_ok=True)
             Image.fromarray(np.clip(result, 0, 255).astype(np.uint8)).save(out_file)

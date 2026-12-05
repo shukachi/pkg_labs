@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 from typing import Dict, List, Tuple
 
@@ -13,9 +12,9 @@ ILLUMINANTS: Dict[str, Tuple[float, float]] = {
 }
 
 PRIMARIES_SRGB: List[Tuple[float, float]] = [
-    (0.6400, 0.3300),   # R
-    (0.3000, 0.6000),   # G
-    (0.1500, 0.0600),   # B
+    (0.6400, 0.3300),
+    (0.3000, 0.6000),
+    (0.1500, 0.0600),
 ]
 
 
@@ -39,9 +38,8 @@ def mat_inv(m: Mat3) -> Mat3:
 
 def build_rgb_to_xyz(white_xy: Tuple[float, float],
                      primaries: List[Tuple[float, float]] = PRIMARIES_SRGB):
-    """Выводит матрицу RGB->XYZ из цветностей первичных и белой точки."""
     xw, yw = white_xy
-    W = [xw / yw, 1.0, (1.0 - xw - yw) / yw]     
+    W = [xw / yw, 1.0, (1.0 - xw - yw) / yw]
 
     xs = [p[0] for p in primaries]
     ys = [p[1] for p in primaries]
@@ -72,7 +70,7 @@ class ColorEngine:
         if name not in ILLUMINANTS:
             raise KeyError(f"Неизвестный осветитель: {name}")
         self.illuminant = name
-        self._rebuild()          
+        self._rebuild()
 
     @staticmethod
     def srgb_expand(c: float) -> float:
@@ -93,7 +91,7 @@ class ColorEngine:
 
         if strategy == "clip":
             lin2 = [min(1.0, max(0.0, c)) for c in lin]
-        else:                                    # scaling
+        else:
             lin2 = self.scale_to_gamut(lin)
 
         srgb = [self.srgb_compress(c) for c in lin2]

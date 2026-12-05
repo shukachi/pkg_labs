@@ -1,4 +1,3 @@
-
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 import numpy as np
@@ -14,7 +13,6 @@ class ImageProcessorApp:
         self.root.title("Image Processor - Nonlinear Filters & Morphology")
         self.root.geometry("1200x800")
 
-        # Variables
         self.original_image = None
         self.processed_image = None
         self.current_image = None
@@ -288,7 +286,7 @@ class ImageProcessorApp:
 
         ttk.Label(test_frame, text="Quick Load:").pack(side=tk.LEFT, padx=5)
 
-        for i in range(min(4, 5)): 
+        for i in range(min(4, 5)):
             try:
                 img_path = f"test_images/noisy/noise_gauss_{i}.png"
                 if os.path.exists(img_path):
@@ -296,7 +294,7 @@ class ImageProcessorApp:
                     img.thumbnail((100, 100))
                     photo = ImageTk.PhotoImage(img)
                     btn = ttk.Button(test_frame, image=photo, command=lambda p=img_path: self.load_test_image(p))
-                    btn.image = photo 
+                    btn.image = photo
                     btn.pack(side=tk.LEFT, padx=2, pady=2)
             except Exception as e:
                 print(f"Error loading test image: {e}")

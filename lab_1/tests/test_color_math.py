@@ -1,4 +1,3 @@
-
 import unittest
 from model.color_math import (ColorEngine, rgb_to_hsv, hsv_to_rgb,
                               build_rgb_to_xyz, ILLUMINANTS)

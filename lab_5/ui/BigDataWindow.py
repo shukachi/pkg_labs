@@ -1,4 +1,3 @@
-"""Режим больших данных: 500 000+ отрезков, окно движется по базе, отсечение в реальном времени."""
 import time
 import tkinter as tk
 from tkinter import ttk
@@ -46,7 +45,7 @@ class BigDataWindow:
         self.tf = None
         self.bg = None
         self.photo = None
-        self.frames = []                      # времена кадров для FPS
+        self.frames = []
         self.last_t = time.perf_counter()
         self.running = True
         self.stat_cache = ""
@@ -55,7 +54,6 @@ class BigDataWindow:
         self.Build()
         self.top.after(100, self.Generate)
 
-    # ---------------------------------------------------------------- UI
     def Build(self):
         p = ttk.Frame(self.top, padding=8, width=300)
         p.pack(side=tk.LEFT, fill=tk.Y)
@@ -109,7 +107,6 @@ class BigDataWindow:
         self.running = False
         self.top.destroy()
 
-    # ---------------------------------------------------------------- данные
     def Generate(self):
         try:
             n = int(self.n.get())
@@ -150,7 +147,6 @@ class BigDataWindow:
             idx = Rasterize(tf.X(x1), tf.Y(y1), tf.X(x2), tf.Y(y2), tf.w, tf.h)
             Paint(self.bg, idx, ORIG)
 
-    # ---------------------------------------------------------------- мышь
     def OnWinSize(self, _):
         s = float(self.win_size.get())
         cx, cy = (self.rect.xmin + self.rect.xmax) / 2, (self.rect.ymin + self.rect.ymax) / 2
@@ -167,7 +163,6 @@ class BigDataWindow:
         cx, cy = self.tf.InvX(e.x), self.tf.InvY(e.y)
         self.rect = Rect(cx - s / 2, cy - s / 2, cx + s / 2, cy + s / 2)
 
-    # ---------------------------------------------------------------- кадр
     def Query(self, mode: str):
         r = self.rect
         if mode == MODES[0]:

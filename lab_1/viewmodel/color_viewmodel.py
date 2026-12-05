@@ -15,7 +15,6 @@ class ColorViewModel:
         self._listeners = []
         self.recompute()
 
-    # ---------- инфраструктура ----------
     def subscribe(self, fn):
         self._listeners.append(fn)
 
@@ -24,32 +23,24 @@ class ColorViewModel:
             fn(self)
 
     def _refresh_hsv(self):
-        """Обновляет S и V из RGB, но НЕ затирает пользовательский H
-        в двух случаях:
-          1) цвет ахроматический (S ≈ 0) — у серого оттенок не определён;
-          2) на границе заворота H=360 ≡ 0 — оставляем то, что стоит
-             под ползунком, чтобы он не «прыгал» с правого края в левый.
-        """
         h_new, s, v = rgb_to_hsv(self.rgb)
         old_h = self.hsv[0]
 
         if s > 1e-9:
             if old_h >= 359.99 and h_new <= 0.01:
-                pass                       # заворот 360→0 — не сбрасываем
+                pass
             elif old_h <= 0.01 and h_new >= 359.99:
-                pass                       # заворот 0→360
+                pass
             else:
                 old_h = h_new
 
         self.hsv = [old_h, s, v]
 
-    # ---------- пересчёт ----------
     def recompute(self):
         self.xyz = self.engine.rgb_to_xyz(self.rgb)
         self._refresh_hsv()
         self.notify()
 
-    # ---------- сеттеры ----------
     def set_rgb(self, rgb):
         self.rgb = [int(round(min(255, max(0, c)))) for c in rgb]
         self.warning = ""
@@ -60,20 +51,16 @@ class ColorViewModel:
             h = float(h); s = float(s); v = float(v)
         except (TypeError, ValueError):
             return
-        # НЕ делаем h %= 360 — пользователь имеет право стоять на 360.
         h = max(0.0, min(360.0, h))
         s = max(0.0, min(1.0, s))
         v = max(0.0, min(1.0, v))
 
-        # Сначала фиксируем намерение пользователя, потом считаем цвет.
         self.hsv = [h, s, v]
-        self.rgb = hsv_to_rgb(h, s, v)     # hsv_to_rgb сам сделает % 360
+        self.rgb = hsv_to_rgb(h, s, v)
         self.warning = ""
         self.recompute()
 
     def set_xyz(self, xyz):
-        # XYZ сохраняем «как ввёл пользователь», чтобы ползунки XYZ
-        # могли ходить до 1.2/1.1/1.3 и не откатывались назад.
         try:
             self.xyz = [float(c) for c in xyz]
         except (TypeError, ValueError):

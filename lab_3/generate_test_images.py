@@ -1,4 +1,3 @@
-
 import numpy as np
 from PIL import Image
 import os
@@ -26,7 +25,6 @@ def create_blurry_image(width=512, height=512):
     return blurry.astype(np.uint8)
 
 def create_low_contrast_image(width=512, height=512):
-    """Create low contrast test image."""
     x = np.linspace(0, 255, width)
     y = np.linspace(0, 255, height)
     base = np.meshgrid(x, y)
@@ -74,7 +72,6 @@ def create_binary_shapes_image(width=512, height=512, seed=0):
 
 
 def create_small_details_image(width=512, height=512, seed=0):
-    """Create grayscale image with uneven background and small bright/dark blobs."""
     rng = np.random.RandomState(seed)
     x = np.linspace(0, 4 * np.pi, width)
     y = np.linspace(0, 4 * np.pi, height)
@@ -100,7 +97,6 @@ def create_small_details_image(width=512, height=512, seed=0):
 
 
 def save_images():
-    """Generate and save test images."""
     for i in range(5):
         noisy1, noisy2 = create_noise_image()
         blurry = create_blurry_image()
@@ -108,7 +104,6 @@ def save_images():
         binary_shapes = create_binary_shapes_image(seed=i)
         small_details = create_small_details_image(seed=i)
 
-        # Save with prefix
         Image.fromarray(noisy1).save(f"test_images/noisy/noise_gauss_{i}.png")
         Image.fromarray(noisy2).save(f"test_images/noisy/noise_salt_pepper_{i}.png")
         Image.fromarray(blurry).save(f"test_images/blurry/blurry_{i}.png")

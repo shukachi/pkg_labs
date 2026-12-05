@@ -14,12 +14,10 @@ from core.Geometry import Rect
 
 
 def Canon(x1, y1, x2, y2, ids):
-    """Результат -> словарь id -> (4 числа), для сравнения независимо от порядка."""
     return {int(i): (a, b, c, d) for i, a, b, c, d in zip(ids, x1, y1, x2, y2)}
 
 
 def Brute(x1, y1, x2, y2, rect):
-    """Эталон: скалярный Лианг–Барски по каждому отрезку."""
     out = {}
     for i in range(len(x1)):
         r = LiangBarsky.Clip((x1[i], y1[i], x2[i], y2[i]), rect)
@@ -102,7 +100,6 @@ class TestQuadtree(unittest.TestCase):
             self.Check(d, "clustered", self.Rects(), seed=3)
 
     def test_window_on_cell_borders(self):
-        """Границы окна совпадают с границами ячеек дерева (ε-граничные случаи)."""
         x1, y1, x2, y2 = Generate("uniform", 5000, 100.0, 4, mean_len=3.0)
         tree = Quadtree(x1, y1, x2, y2, 5)
         s = tree.S / 8
@@ -137,13 +134,12 @@ class TestQuadtree(unittest.TestCase):
         rng = np.random.default_rng(11)
         x1, y1, x2, y2 = Generate("clustered", 8000, 100.0, 6, mean_len=3.0)
         tree = Quadtree(x1, y1, x2, y2, 6)
-        cur = np.vstack([tree.x1, tree.y1, tree.x2, tree.y2]).copy()         # координаты в порядке дерева
+        cur = np.vstack([tree.x1, tree.y1, tree.x2, tree.y2]).copy()
         for step in range(3):
             pos = rng.choice(8000, 400, replace=False)
             new = RandomCoords(400, rng, 100.0, 3.0)
             tree.Update(pos, new)
             cur[:, pos] = new
-            # допускаются повторные обновления одних и тех же позиций
             pos2 = pos[:50]
             new2 = RandomCoords(50, rng, 100.0, 3.0)
             tree.Update(pos2, new2)

@@ -27,7 +27,6 @@ class DegenerateCases(unittest.TestCase):
             with self.subTest(algo=name, seg=seg):
                 self.assertTrue(Same(f(seg, rect), expected), f"{name}: {f(seg, rect)} != {expected}")
 
-    # --- отрезки точно на границе окна ---
     def test_on_each_border(self):
         for seg in [(0, 0, 10, 0), (0, 10, 10, 10), (0, 0, 0, 10), (10, 0, 10, 10)]:
             self.Check(seg, seg)
@@ -39,7 +38,6 @@ class DegenerateCases(unittest.TestCase):
     def test_reverse_direction_kept(self):
         self.Check((15, 0, -5, 0), (10, 0, 0, 0))
 
-    # --- точки (нулевая длина) в вершинах окна ---
     def test_point_at_each_corner(self):
         for x, y in [(0, 0), (10, 0), (0, 10), (10, 10)]:
             self.Check((x, y, x, y), (x, y, x, y))
@@ -51,14 +49,12 @@ class DegenerateCases(unittest.TestCase):
         self.Check((5, 5, 5, 5), (5, 5, 5, 5))
         self.Check((20, 5, 20, 5), None)
 
-    # --- параллельные границе ---
     def test_parallel_inside_and_outside(self):
         self.Check((-5, 5, 15, 5), (0, 5, 10, 5))
         self.Check((-5, 11, 15, 11), None)
         self.Check((5, -5, 5, 15), (5, 0, 5, 10))
         self.Check((11, -5, 11, 15), None)
 
-    # --- через вершины ---
     def test_diagonal_through_corners(self):
         self.Check((-5, -5, 15, 15), (0, 0, 10, 10))
         self.Check((-5, 15, 15, -5), (0, 10, 10, 0))
@@ -69,7 +65,6 @@ class DegenerateCases(unittest.TestCase):
     def test_outside_corner_miss(self):
         self.Check((-5, 4, 4, -5), None)
 
-    # --- обычные ---
     def test_trivial(self):
         self.Check((1, 1, 9, 9), (1, 1, 9, 9))
         self.Check((-5, -5, -1, -1), None)
@@ -98,7 +93,6 @@ class RandomConsistency(unittest.TestCase):
                 self.assertTrue(Same(res["SC"], res[n]), f"{n} {seg}: {res['SC']} vs {res[n]}")
 
     def test_random_integer_grid_boundary_heavy(self):
-        """Целочисленные координаты -> много отрезков, лежащих на границе или через углы."""
         rnd = random.Random(777)
         for _ in range(20000):
             seg = tuple(float(rnd.randint(-2, 12)) for _ in range(4))
@@ -138,7 +132,7 @@ class FileFormat(unittest.TestCase):
         text = "2\n0 0 5 5\n-1 -1 3 3\n10 10 0 0\n"
         segs, rect = ParseText(text)
         self.assertEqual(len(segs), 2)
-        self.assertEqual(rect, Rect(0, 0, 10, 10))      # окно нормализовано
+        self.assertEqual(rect, Rect(0, 0, 10, 10))
         segs2, rect2 = ParseText(FormatText(segs, rect))
         self.assertEqual(segs, segs2)
         self.assertEqual(rect, rect2)

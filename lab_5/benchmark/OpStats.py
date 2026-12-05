@@ -1,5 +1,3 @@
-"""Сравнение структурного (Сазерленд–Коэн) и параметрического (Лианг–Барски) подходов
-по числу арифметических операций на отрезок."""
 import random
 from typing import Dict, List
 
@@ -15,15 +13,15 @@ def _Gen(kind: str, n: int, rnd: random.Random) -> List[Segment]:
         return rnd.uniform(lo, hi)
     out = []
     for _ in range(n):
-        if kind == "random":            # по всей плоскости вокруг окна
+        if kind == "random":
             out.append((P(-150, 250), P(-150, 250), P(-150, 250), P(-150, 250)))
-        elif kind == "inside":          # почти все внутри -> тривиальное принятие
+        elif kind == "inside":
             out.append((P(5, 95), P(5, 95), P(5, 95), P(5, 95)))
-        elif kind == "outside":         # почти все снаружи -> тривиальный отказ
+        elif kind == "outside":
             out.append((P(-200, -10), P(-200, 300), P(-200, -10), P(-200, 300)))
-        elif kind == "crossing":        # один конец внутри, другой снаружи
+        elif kind == "crossing":
             out.append((P(5, 95), P(5, 95), P(-150, 250), P(-150, 250)))
-        elif kind == "corners":         # пересекают углы окна по диагонали
+        elif kind == "corners":
             d = P(10, 80)
             out.append((-d, -d, 100 + d, 100 + d))
     return out
@@ -33,7 +31,6 @@ KINDS = ["random", "inside", "outside", "crossing", "corners"]
 
 
 def Run(n: int = 20000, seed: int = 1) -> Dict[str, Dict[str, float]]:
-    """kind -> {SC_muldiv, LB_muldiv, SC_mul, SC_div, LB_mul, LB_div, ...} в среднем на отрезок."""
     rnd = random.Random(seed)
     result = {}
     for kind in KINDS:

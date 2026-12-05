@@ -1,4 +1,3 @@
-"""Система координат: преобразование мир <-> экран, сетка, оси, подписи."""
 import math
 
 
@@ -6,8 +5,8 @@ class View:
     MIN_SCALE, MAX_SCALE = 1e-4, 1e7
 
     def __init__(self):
-        self.scale = 30.0       # пикселей на единицу мира
-        self.ox = 100.0         # экранные координаты начала мира (0, 0)
+        self.scale = 30.0
+        self.ox = 100.0
         self.oy = 500.0
         self.w = 800
         self.h = 600
@@ -41,7 +40,6 @@ class View:
         self.oy = self.h / 2 + cy * self.scale
 
     def Step(self) -> float:
-        """«Красивый» шаг сетки 1-2-5 × 10^n, около 80 px."""
         raw = 80.0 / self.scale
         mag = 10 ** math.floor(math.log10(raw))
         for m in (1, 2, 5, 10):
@@ -76,7 +74,7 @@ class View:
             sy = self.W2S(0, j * step)[1]
             c.create_line(0, sy, w, sy, fill=colors["grid"], tags="grid")
 
-        axis_y = min(max(self.oy, 0), h)         # ось X (экранная y), прижатая к краю, если ушла
+        axis_y = min(max(self.oy, 0), h)
         axis_x = min(max(self.ox, 0), w)
         c.create_line(0, self.oy, w, self.oy, fill=colors["axis"], width=2, arrow="last", tags="axis")
         c.create_line(self.ox, h, self.ox, 0, fill=colors["axis"], width=2, arrow="last", tags="axis")

@@ -1,4 +1,3 @@
-
 import tkinter as tk
 from tkinter import ttk
 from view.gradient_slider import GradientSlider
@@ -117,13 +116,13 @@ class AppWindow(tk.Tk):
     def _gfn_hsv(self, idx):
         def fn(t):
             h, s, v = self.vm.hsv
-            if idx == 0:                       # H: 0..360
+            if idx == 0:
                 h = t * 360.0
-                s = 1.0                        # радуга всегда насыщенная
+                s = 1.0
                 v = 1.0
-            elif idx == 1:                     # S: 0..1
+            elif idx == 1:
                 s = t
-            else:                              # V: 0..1
+            else:
                 v = t
             return tuple(hsv_to_rgb(h, s, v))
         return fn
@@ -159,13 +158,12 @@ class AppWindow(tk.Tk):
         self._apply(key, value)
 
     def _restore_entry(self, key):
-        """Вернуть в поле актуальное значение из модели (после плохого ввода)."""
         fam, comp = key.split("_")
         if fam == "rgb":
             text = str(self.vm.rgb["RGB".index(comp)])
         elif fam == "xyz":
             text = f"{self.vm.xyz['XYZ'.index(comp)]:.4f}"
-        else:                                     # hsv
+        else:
             if comp == "H":
                 text = f"{self.vm.hsv[0]:.1f}"
             elif comp == "S":
@@ -194,7 +192,7 @@ class AppWindow(tk.Tk):
         elif fam == "hsv":
             h, s, v = self.vm.hsv
             if comp == "H":
-                h = max(0.0, min(360.0, float(value)))   # НЕ делаем %360
+                h = max(0.0, min(360.0, float(value)))
             elif comp == "S":
                 s = max(0.0, min(1.0, float(value) / 100.0))
             else:

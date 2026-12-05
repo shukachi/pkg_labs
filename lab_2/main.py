@@ -30,18 +30,18 @@ class ImageParser:
             if len(header) < 54: return {"status": "Поврежден (BMP < 54 байт)"}
             data = struct.unpack('<2sIHHIIiiHHIIIIII', header)
             if actual_size < data[1]: return {"status": "Поврежден (Размер < bfSize)"}
-            
+
             width, height = abs(data[6]), abs(data[7])
             bpp, comp, biClrUsed = data[9], data[10], data[11]
-            x_ppm, y_ppm = data[12], data[13] 
-            
+            x_ppm, y_ppm = data[12], data[13]
+
             dpi = "Не задано"
             if x_ppm > 0 and y_ppm > 0:
                 dpi = f"{round(x_ppm * 0.0254)}x{round(y_ppm * 0.0254)} dpi"
-                
+
             comp_str = {0: "BI_RGB", 1: "BI_RLE8", 2: "BI_RLE4", 3: "BI_BITFIELDS"}.get(comp, f"Unknown({comp})")
             palette_info = f"Палитра: {biClrUsed if biClrUsed > 0 else (1 << bpp)} цветов." if bpp <= 8 else "Direct Color."
-            
+
             return {"width": width, "height": height, "bpp": bpp, "compression": comp_str, "dpi": dpi, "palette_info": palette_info, "format": "BMP", "status": "OK"}
         except Exception as e: return {"status": f"Поврежден (BMP: {str(e)})"}
 
@@ -52,7 +52,7 @@ class ImageParser:
             if file_size < 20: return {"status": "Поврежден (PNG < 20 байт)"}
             f.seek(-12, 2)
             if f.read(12)[4:8] != b'IEND': return {"status": "Поврежден (Нет IEND)"}
-            
+
             f.seek(8)
             width, height, bpp, dpi, color_type_str = 0, 0, 0, "Не задано", ""
             while f.tell() < file_size - 12:
@@ -73,7 +73,7 @@ class ImageParser:
                     f.seek(length - 9, 1)
                 elif chunk_type in (b'IDAT', b'IEND'): break
                 else: f.seek(length, 1)
-                f.seek(4, 1) 
+                f.seek(4, 1)
             return {"width": width, "height": height, "bpp": bpp, "compression": "Deflate (zlib)", "dpi": dpi, "color_type": color_type_str, "format": "PNG", "status": "OK"}
         except Exception as e: return {"status": f"Поврежден (PNG: {str(e)})"}
 
@@ -84,7 +84,7 @@ class ImageParser:
             if file_size < 4: return {"status": "Поврежден (JPG < 4 байт)"}
             f.seek(-2, 2)
             if f.read(2) != b'\xff\xd9': return {"status": "Поврежден (Нет EOI)"}
-            
+
             f.seek(2)
             width, height, bpp, dpi = 0, 0, 0, "Не задано"
             dqt_count = 0
@@ -187,7 +187,7 @@ class ImageParser:
 class ScanEngine:
     def __init__(self):
         self.is_running = False
-        self.result_queue = queue.Queue() 
+        self.result_queue = queue.Queue()
     def start_scan(self, folder_path):
         if self.is_running: return
         files = [os.path.join(root, name) for root, _, filenames in os.walk(folder_path) for name in filenames]
@@ -221,7 +221,7 @@ class AppView:
         self.root.title("Image Metadata Extractor (Рубин Дмитрий)")
         self.root.geometry("1050x750")
         self.engine = ScanEngine()
-        self.items_data = {} 
+        self.items_data = {}
         self.folder_path = ""
         self._build_ui()
         self._poll_queue()
@@ -236,7 +236,7 @@ class AppView:
         self.btn_start.pack(side=tk.LEFT, padx=5)
         self.progress_bar = ttk.Progressbar(self.root, orient=tk.HORIZONTAL, mode='determinate')
         self.progress_bar.pack(fill=tk.X, padx=10, pady=5)
-        
+
         columns = ("filename", "width", "height", "bpp", "compression", "dpi", "status")
         self.tree = ttk.Treeview(self.root, columns=columns, show="headings")
         for col, text, w in zip(columns, ["Имя файла", "Ширина (px)", "Высота (px)", "Глубина (bit)", "Сжатие", "Разрешение (DPI)", "Статус"], [200, 70, 70, 70, 120, 110, 180]):
@@ -247,7 +247,7 @@ class AppView:
         self.tree.pack(fill=tk.BOTH, expand=True, padx=10, pady=5, side=tk.TOP)
         scrollbar.pack(fill=tk.Y, side=tk.RIGHT, pady=5)
         self.tree.bind("<<TreeviewSelect>>", self._on_select)
-        
+
         details_frame = ttk.LabelFrame(self.root, text="📖 Детальный анализ (Откуда берется / Зачем нужна / Формулы)", padding=10)
         details_frame.pack(fill=tk.X, padx=10, pady=10, side=tk.BOTTOM)
         self.lbl_details = tk.Text(details_frame, height=14, wrap=tk.WORD, state=tk.DISABLED, font=("Consolas", 10), bg="#fcfcfc", relief=tk.FLAT)
@@ -301,10 +301,10 @@ class AppView:
         if not selected: return
         data = self.items_data.get(selected[0], {})
         lines = [f"📁 ФАЙЛ: {data.get('filename', 'N/A')}", f"📂 ПУТЬ: {data.get('path', 'N/A')}\n"]
-        
+
         if data.get('status') == 'OK':
             w, h = data.get('width', 0), data.get('height', 0)
-            
+
             if w and h:
                 megapixels = (w * h) / 1_000_000
                 aspect_ratio = w / h if h > 0 else 0
@@ -314,16 +314,16 @@ class AppView:
                 lines.append(f"🖼️ 2. РАЗРЕШЕНИЕ В МЕГАПИКСЕЛЯХ: {megapixels:.2f} MP")
                 lines.append(f"   ├─ Формула: (Width * Height) / 1_000_000")
                 lines.append(f"   └─ Зачем нужна: Показывает общее количество светочувствительных точек (важно для печати и кропа).\n")
-            
+
             dpi_val = data.get('dpi', 'Не задано')
             lines.append(f"🖨️ 3. ПЛОТНОСТЬ ПИКСЕЛЕЙ (DPI): {dpi_val}")
             lines.append(f"   ├─ Откуда берется: Считывается из заголовка (APP0 в JPG, pHYs в PNG, biXPelsPerMeter в BMP).")
             lines.append(f"   └─ Зачем нужна: Указывает принтеру, сколько точек на дюйм использовать. На экран НЕ влияет!")
             lines.append(f"   ⚠️ Примечание: DPI НЕЛЬЗЯ рассчитать через W и H, так как файл не знает своего физ. размера в дюймах.\n")
-            
+
             lines.append(f"🎨 4. ГЛУБИНА ЦВЕТА (BPP): {data.get('bpp')} бит (Откуда: IHDR/SOF/biBitCount. Зачем: Определяет кол-во оттенков).")
             lines.append(f"🗜️ 5. СЖАТИЕ: {data.get('compression')} (Откуда: Заголовок формата. Зачем: Алгоритм упаковки данных).\n")
-            
+
             lines.append("✨ 6. СПЕЦИФИЧНЫЕ ПАРАМЕТРЫ ФОРМАТА:")
             if 'palette_info' in data: lines.append(f"   • [BMP] {data['palette_info']}")
             if 'color_type' in data: lines.append(f"   • [PNG] Color Type: {data['color_type']}")

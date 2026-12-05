@@ -1,4 +1,3 @@
-
 import tkinter as tk
 
 
@@ -43,7 +42,7 @@ class GradientSlider(tk.Frame):
             v = float(v)
         except (TypeError, ValueError):
             return
-        if v != v or v in (float("inf"), float("-inf")):   # NaN / ±inf
+        if v != v or v in (float("inf"), float("-inf")):
             return
         self._val = min(self._max, max(self._min, v))
         self.redraw()
@@ -97,4 +96,3 @@ class GradientSlider(tk.Frame):
         self.redraw()
         if self._cmd:
             self._cmd(self._val)
-    

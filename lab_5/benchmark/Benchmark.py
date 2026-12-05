@@ -1,9 +1,3 @@
-"""Замеры для отчёта: время запроса от глубины дерева, плотности данных и числа отрезков,
-сравнение SC и LB по операциям. Результат — report/data.json и benchmark_results.csv.
-
-Запуск:  python -m benchmark.Benchmark          (около 2–3 минут)
-         python -m benchmark.Benchmark --quick  (быстрый прогон для проверки)
-"""
 import csv
 import json
 import os
@@ -25,7 +19,6 @@ SIZE = 1000.0
 
 
 def Windows(k: int, side: float, seed: int):
-    """k окон заданной стороны со случайным положением внутри области данных."""
     rng = np.random.default_rng(seed)
     xs = rng.uniform(0, SIZE - side, k)
     ys = rng.uniform(0, SIZE - side, k)
@@ -85,7 +78,6 @@ def RunN(sizes, kind, depth, side, k):
 
 
 def RunDensity(n, sigmas, depth, side, k):
-    """Плотность: чем меньше sigma, тем плотнее кластеры (и пустее остальное поле)."""
     rows = []
     for sf in sigmas:
         if sf is None:

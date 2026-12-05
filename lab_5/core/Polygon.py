@@ -1,7 +1,3 @@
-"""Базовые операции над кольцами (многоугольниками).
-
-Кольцо — список вершин [(x, y), ...] без повтора первой вершины в конце.
-"""
 import math
 from typing import List, Tuple
 
@@ -10,7 +6,6 @@ Ring = List[Point]
 
 
 def SignedArea(ring: Ring) -> float:
-    """Знаковая площадь: > 0 для обхода против часовой стрелки (CCW)."""
     s = 0.0
     n = len(ring)
     for i in range(n):
@@ -21,7 +16,6 @@ def SignedArea(ring: Ring) -> float:
 
 
 def DedupRing(ring, eps: float = 1e-9) -> Ring:
-    """Убирает подряд идущие одинаковые вершины (и последнюю, если она равна первой)."""
     out: Ring = []
     for p in ring:
         if not out or abs(p[0] - out[-1][0]) > eps or abs(p[1] - out[-1][1]) > eps:
@@ -36,7 +30,6 @@ def OrientCCW(ring: Ring) -> Ring:
 
 
 def IsConvex(ring: Ring, eps: float = 1e-9) -> bool:
-    """Выпуклость (коллинеарные вершины допускаются). Самопересекающееся кольцо -> False."""
     n = len(ring)
     if n < 3:
         return False
@@ -59,7 +52,6 @@ def IsConvex(ring: Ring, eps: float = 1e-9) -> bool:
 
 
 def PointInRing(x: float, y: float, ring: Ring) -> bool:
-    """Чётно-нечётное правило (ray casting) для одного кольца."""
     inside = False
     n = len(ring)
     for i in range(n):
@@ -72,9 +64,6 @@ def PointInRing(x: float, y: float, ring: Ring) -> bool:
 
 
 def PointsInRingsEvenOdd(xs, ys, rings):
-    """Векторная проверка принадлежности точек области, заданной набором колец (even-odd).
-    Область = XOR областей отдельных колец, поэтому дыры, самопересечения и вложенность
-    обрабатываются единообразно."""
     import numpy as np
     inside = np.zeros(np.shape(xs), dtype=bool)
     for ring in rings:

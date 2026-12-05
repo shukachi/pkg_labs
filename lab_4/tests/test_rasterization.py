@@ -17,19 +17,19 @@ class MockTarget(IRasterTarget):
 class TestDDALine(unittest.TestCase):
     def setUp(self):
         self.target = MockTarget()
-    
+
     def test_horizontal_line(self):
         RasterEngine.DDALine(self.target, 0, 10, 100, 10)
         self.assertGreater(self.target.CountPixels(), 0)
         for x, y, _ in self.target.pixels:
             self.assertEqual(y, 10)
-    
+
     def test_vertical_line(self):
         RasterEngine.DDALine(self.target, 10, 0, 10, 100)
         self.assertGreater(self.target.CountPixels(), 0)
         for x, y, _ in self.target.pixels:
             self.assertEqual(x, 10)
-    
+
     def test_single_point(self):
         RasterEngine.DDALine(self.target, 50, 50, 50, 50)
         self.assertEqual(self.target.CountPixels(), 1)
@@ -59,24 +59,24 @@ class TestStepLine(unittest.TestCase):
 class TestBresenhamLine(unittest.TestCase):
     def setUp(self):
         self.target = MockTarget()
-    
+
     def test_horizontal_line(self):
         RasterEngine.BresenhamLine(self.target, 0, 10, 100, 10)
         self.assertGreater(self.target.CountPixels(), 0)
         for x, y, _ in self.target.pixels:
             self.assertEqual(y, 10)
-    
+
     def test_diagonal_line(self):
         RasterEngine.BresenhamLine(self.target, 0, 0, 100, 100)
         last_pixel = self.target.pixels[-1]
         self.assertEqual((last_pixel[0], last_pixel[1]), (100, 100))
-    
+
     def test_steep_line(self):
         RasterEngine.BresenhamLine(self.target, 0, 0, 10, 100)
         self.assertGreater(self.target.CountPixels(), 0)
         last_pixel = self.target.pixels[-1]
         self.assertEqual((last_pixel[0], last_pixel[1]), (10, 100))
-    
+
     def test_negative_slope(self):
         RasterEngine.BresenhamLine(self.target, 0, 100, 100, 0)
         last_pixel = self.target.pixels[-1]
@@ -86,13 +86,13 @@ class TestBresenhamLine(unittest.TestCase):
 class TestBresenhamCircle(unittest.TestCase):
     def setUp(self):
         self.target = MockTarget()
-    
+
     def test_unit_circle(self):
         RasterEngine.BresenhamCircle(self.target, 0, 0, 1)
         self.assertGreater(self.target.CountPixels(), 0)
         center_pixels = [(x, y) for x, y, _ in self.target.pixels if x == 0 and y == 0]
         self.assertEqual(len(center_pixels), 0)
-    
+
     def test_larger_circle(self):
         RasterEngine.BresenhamCircle(self.target, 0, 0, 10)
         self.assertGreater(self.target.CountPixels(), 20)
@@ -129,7 +129,7 @@ class TestCastlePitway(unittest.TestCase):
 class TestWuLine(unittest.TestCase):
     def setUp(self):
         self.target = MockTarget()
-    
+
     def test_wu_line(self):
         RasterEngine.WuLine(self.target, 0, 0, 100, 50)
         self.assertGreater(self.target.CountPixels(), 0)
@@ -142,17 +142,17 @@ class TestVirtualGrid(unittest.TestCase):
     def setUp(self):
         from VirtualGrid import VirtualGrid
         self.grid = VirtualGrid(100, 100)
-    
+
     def test_set_get_pixel(self):
         self.grid.SetPixel(50, 50, 0.5)
         self.assertEqual(self.grid.GetPixel(50, 50), 128)
-    
+
     def test_reset(self):
         self.grid.SetPixel(10, 10, 1.0)
         self.assertEqual(self.grid.GetPixel(10, 10), 255)
         self.grid.Reset()
         self.assertEqual(self.grid.GetPixel(10, 10), 0)
-    
+
     def test_out_of_bounds(self):
         self.grid.SetPixel(-1, 0, 1.0)
         self.grid.SetPixel(1000, 1000, 1.0)
@@ -166,11 +166,11 @@ class TestBenchmark(unittest.TestCase):
         from benchmark.Benchmark import Benchmark
         self.grid = VirtualGrid(500, 500)
         self.bench = Benchmark(self.grid)
-    
+
     def test_segment_benchmark(self):
         elapsed = self.bench.RunSegmentBenchmark(n_segments=100, max_coord=100, algorithm="Bresenham")
         self.assertGreaterEqual(elapsed, 0)
-    
+
     def test_length_benchmark(self):
         for algo in ("DDA", "Step", "Bresenham", "Wu"):
             elapsed = self.bench.RunLengthBenchmark(100, n_segments=50, max_coord=200, algorithm=algo)

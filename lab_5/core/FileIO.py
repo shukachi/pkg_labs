@@ -1,11 +1,3 @@
-"""Формат входного файла из ТЗ:
-
-    n
-    X1_1 Y1_1 X2_1 Y2_1
-    ...
-    X1_n Y1_n X2_n Y2_n
-    Xmin Ymin Xmax Ymax
-"""
 from typing import List, Tuple
 
 from core.Geometry import Rect, Segment
@@ -51,10 +43,6 @@ def SaveFile(path: str, segments, rect: Rect) -> None:
         f.write(FormatText(segments, rect))
 
 
-# ---------- формат для многоугольников (расширение формата ТЗ) ----------
-#   polygons k
-#   n x1 y1 x2 y2 ... xn yn      (k строк — кольца: внешний контур, дыры, ...)
-#   Xmin Ymin Xmax Ymax
 def ParsePolygons(text: str):
     tokens = text.replace(",", " ").split()
     if len(tokens) < 2 or tokens[0].lower() != "polygons":
@@ -88,7 +76,6 @@ def FormatPolygons(rings, rect: Rect) -> str:
 
 
 def LoadAny(path: str):
-    """('segments', segs, rect) или ('polygons', rings, rect) — по первому слову файла."""
     with open(path, "r", encoding="utf-8") as f:
         text = f.read()
     if text.lstrip().lower().startswith("polygons"):

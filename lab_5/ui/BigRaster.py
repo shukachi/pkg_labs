@@ -1,9 +1,7 @@
-"""Векторная растеризация множества отрезков в numpy-буфер (без циклов по отрезкам)."""
 import numpy as np
 
 
 class Transform:
-    """Мир -> пиксели: px = (x - wx0) * k, py = h - (y - wy0) * k (ось Y вверх)."""
 
     def __init__(self, wx0, wy0, wx1, wy1, width, height, margin=10):
         self.w, self.h = width, height
@@ -25,10 +23,6 @@ class Transform:
 
 
 def Rasterize(px1, py1, px2, py2, width, height, max_pixels=6_000_000):
-    """Индексы пикселей (плоские, y*width+x) всех отрезков; точки вне буфера отбрасываются.
-    Число шагов отрезка = max(|dx|,|dy|)+1 (DDA). float32 и минимум временных массивов:
-    на 600 тыс. пикселей это ~30% быстрее варианта на float64.
-    При total > max_pixels набор равномерно прореживается (LOD) — это влияет только на отрисовку."""
     n = px1.shape[0]
     if n == 0:
         return np.empty(0, dtype=np.int64)
@@ -46,8 +40,8 @@ def Rasterize(px1, py1, px2, py2, width, height, max_pixels=6_000_000):
     inv = (1.0 / np.maximum(steps - 1, 1)).astype(np.float32)
     start = np.cumsum(steps, dtype=np.int64) - steps
     k = np.arange(total, dtype=np.float32)
-    k -= np.repeat(start.astype(np.float32), steps)          # номер шага внутри отрезка
-    k *= np.repeat(inv, steps)                               # параметр t в [0, 1]
+    k -= np.repeat(start.astype(np.float32), steps)
+    k *= np.repeat(inv, steps)
     x = np.repeat(px1, steps)
     x += k * np.repeat(dx, steps)
     y = np.repeat(py1, steps)

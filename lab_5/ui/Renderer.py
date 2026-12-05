@@ -1,4 +1,3 @@
-"""Растровая отрисовка областей с дырами (tk create_polygon дыры не умеет)."""
 from typing import List, Tuple
 
 from PIL import Image, ImageChops, ImageDraw
@@ -10,7 +9,6 @@ def HexToRgb(color: str) -> Tuple[int, int, int]:
 
 
 def FillRings(rings: List[list], view, color: str, alpha: int, size: Tuple[int, int]):
-    """RGBA-слой размера size: область колец по правилу чётности (XOR масок колец) цветом color."""
     w, h = size
     mask = Image.new("1", (w, h), 0)
     for ring in rings:
