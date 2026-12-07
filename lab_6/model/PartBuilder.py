@@ -9,7 +9,11 @@ from model.Mesh import Mesh
 def Build(p):
     outer = Contours.OuterStar(p.n, p.r_out, p.r_in)
     hole = Contours.HolePolygon(p.m, p.r_hole, p.dx, p.dy, p.hole_phase)
-    n2, m = 2 * p.n, p.m
+    return BuildExtrusion(outer, hole, p)
+
+
+def BuildExtrusion(outer, hole, p):
+    n2, m = len(outer), len(hole)
     S = n2 + m
     L = p.layers
     base = outer + hole

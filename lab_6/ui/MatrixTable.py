@@ -4,7 +4,7 @@ from tkinter import ttk
 
 class MatrixTable(ttk.LabelFrame):
     def __init__(self, master, scene):
-        super().__init__(master, text="Результирующая матрица M = Opₖ·…·Op₁")
+        super().__init__(master, text="Результирующая матрица (активный объект) M = Opₖ·…·Op₁")
         self.scene = scene
         grid = ttk.Frame(self)
         grid.pack(padx=6, pady=4)

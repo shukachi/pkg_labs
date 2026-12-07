@@ -18,6 +18,12 @@ class ControlPanel(ttk.Frame):
     def __init__(self, master, scene):
         super().__init__(master)
         self.scene = scene
+        sel = ttk.LabelFrame(self, text="Активный объект (к нему применяются преобразования)")
+        sel.pack(fill="x", pady=(0, 4))
+        self.obj = tk.IntVar(value=scene.active_index)
+        for i, it in enumerate(scene.items):
+            ttk.Radiobutton(sel, text=it.name, value=i, variable=self.obj,
+                            command=lambda: self.scene.SelectObject(self.obj.get())).pack(side="left", padx=8, pady=2)
         nb = ttk.Notebook(self)
         nb.pack(fill="x")
         self._PartTab(nb)
@@ -98,7 +104,7 @@ class ControlPanel(ttk.Frame):
             row=9, column=0, columnspan=3, sticky="w")
 
         ttk.Separator(f).grid(row=10, column=0, columnspan=5, sticky="we", pady=6)
-        ttk.Button(f, text="Сброс преобразований", command=self.scene.Reset).grid(row=11, column=0, columnspan=3, sticky="we")
+        ttk.Button(f, text="Сброс преобразований (активного)", command=self.scene.Reset).grid(row=11, column=0, columnspan=3, sticky="we")
         ttk.Button(f, text="Проверить некоммутативность", command=self._Noncomm).grid(
             row=11, column=3, columnspan=2, sticky="we", padx=2)
 
@@ -191,8 +197,5 @@ class ControlPanel(ttk.Frame):
         self.scene.Notify(True)
 
     def _ResetCamera(self):
-        from core.Camera import OrbitCamera
-        cam = OrbitCamera()
-        cam.target = (0.0, 0.0, self.scene.params.height / 2.0)
-        self.scene.camera = cam
+        self.scene.ResetCamera()
         self.scene.Notify()

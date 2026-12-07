@@ -7,6 +7,8 @@ from core import Camera, Mat4, Vec3
 from render import Culling, Lighting, Rasterizer, Wireframe
 
 BASE_COLOR = (92, 140, 214)
+COLORS = {"Шестерёнка": BASE_COLOR, "D": (222, 138, 70)}
+WIRE_COLORS = {"Шестерёнка": "#1f3b73", "D": "#a4501a"}
 MODE_TITLES = {"wire": "каркас", "bfc": "каркас + Back-Face Culling", "solid": "тело: Z-буфер + Ламберт"}
 
 
@@ -106,38 +108,44 @@ def RenderFrame(scene, W, H, scale=1):
     V = cam.View()
     P = cam.Projection(W / H)
     PV = Mat4.Mul(P, V)
-    mesh = scene.mesh
-    world = scene.World()
     eye = cam.Eye()
-    det = scene.MirrorDet()
-    analysis = Culling.Analyze(world, mesh.Triangles, det, ("point", eye))
-    front = [a[2] for a in analysis]
     segments, labels = [], []
     mode = scene.mode
+    ras = Rasterizer.Rasterizer(w, h) if mode == "solid" else None
+    n_front = n_total = 0
 
-    PVM = Mat4.Mul(PV, scene.M)
-    clip = [Mat4.MulVec4(PVM, v) for v in mesh.Vertices]
+    for item in scene.items:
+        mesh = item.mesh
+        world = item.World()
+        analysis = Culling.Analyze(world, mesh.Triangles, Mat4.Det3(item.M), ("point", eye))
+        front = [a[2] for a in analysis]
+        n_front += sum(front)
+        n_total += len(front)
+        PVM = Mat4.Mul(PV, item.M)
+        clip = [Mat4.MulVec4(PVM, v) for v in mesh.Vertices]
+        if mode == "solid":
+            base = COLORS[item.name]
+            for (a, b, c), (n, cen, is_front) in zip(mesh.Triangles, analysis):
+                if not is_front:
+                    continue
+                k = Lighting.Intensity(n, cen, scene.light_kind, _LightPos(scene), scene.ambient)
+                rgb = tuple(int(max(0, min(255, round(ch * k)))) for ch in base)
+                ras.DrawTriangle(clip[a], clip[b], clip[c], rgb)
+        else:
+            edges = Wireframe.VisibleEdges(mesh.Triangles, front) if mode == "bfc" else set(mesh.Edges)
+            for (a, b) in edges:
+                r = Wireframe.ClipSegmentNear(clip[a], clip[b])
+                if r is None:
+                    continue
+                segments.append({"p": Wireframe.ToPixel(r[0], W, H), "q": Wireframe.ToPixel(r[1], W, H),
+                                 "color": WIRE_COLORS[item.name]})
 
     if mode == "solid":
-        ras = Rasterizer.Rasterizer(w, h)
-        for (a, b, c), (n, cen, is_front) in zip(mesh.Triangles, analysis):
-            if not is_front:
-                continue
-            k = Lighting.Intensity(n, cen, scene.light_kind, _LightPos(scene), scene.ambient)
-            rgb = tuple(int(max(0, min(255, round(ch * k)))) for ch in BASE_COLOR)
-            ras.DrawTriangle(clip[a], clip[b], clip[c], rgb)
         img = Image.fromarray(ras.color)
         if scale != 1:
             img = img.resize((W, H), Image.NEAREST)
     else:
         img = Image.new("RGB", (W, H), (238, 240, 244))
-        edges = Wireframe.VisibleEdges(mesh.Triangles, front) if mode == "bfc" else set(mesh.Edges)
-        for (a, b) in edges:
-            r = Wireframe.ClipSegmentNear(clip[a], clip[b])
-            if r is None:
-                continue
-            segments.append({"p": Wireframe.ToPixel(r[0], W, H), "q": Wireframe.ToPixel(r[1], W, H),
-                             "color": "#1f3b73"})
 
     if scene.show_axis:
         _AxisOverlay(scene, PV, W, H, segments, labels)
@@ -147,7 +155,7 @@ def RenderFrame(scene, W, H, scale=1):
             x, y = Wireframe.ToPixel(c, W, H)
             segments.append({"p": (x - 6, y), "q": (x + 6, y), "color": "#e6a700", "width": 2})
             segments.append({"p": (x, y - 6), "q": (x, y + 6), "color": "#e6a700", "width": 2})
-    info = {"segments": segments, "labels": labels, "front": sum(front), "total": len(front)}
+    info = {"segments": segments, "labels": labels, "front": n_front, "total": n_total}
     return img, info
 
 

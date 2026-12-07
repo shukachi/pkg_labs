@@ -2,12 +2,36 @@ import math
 
 from core import Mat4
 from core.Camera import OrbitCamera
-from model import Diagnostics, PartBuilder, PartParams
+from model import Diagnostics, LetterD, PartBuilder, PartParams
 
 MODES = ("wire", "bfc", "solid")
 
 
+class Item:
+    def __init__(self, name, mesh, params):
+        self.name = name
+        self.mesh = mesh
+        self.params = params
+        self.M = Mat4.Identity()
+        self.chain = []
+        self._world = None
+
+    def World(self):
+        if self._world is None:
+            self._world = [Mat4.MulVec4(self.M, v)[:3] for v in self.mesh.Vertices]
+        return self._world
+
+
 class Scene:
+    @property
+    def active(self):
+        return self.items[self.active_index]
+
+    mesh = property(lambda self: self.active.mesh)
+    params = property(lambda self: self.active.params)
+    M = property(lambda self: self.active.M)
+    chain = property(lambda self: self.active.chain)
+
     def __init__(self):
         self.listeners = []
         self.camera = OrbitCamera()
@@ -18,12 +42,21 @@ class Scene:
         self.axis_p1 = (60.0, 0.0, 0.0)
         self.axis_p2 = (60.0, 0.0, 80.0)
         self.show_axis = True
-        self.params = None
-        self.mesh = None
-        self.M = Mat4.Identity()
-        self.chain = []
-        self._world = None
+        letter_mesh, letter_params = LetterD.Build()
+        self.items = [Item("Шестерёнка", None, None), Item("D", letter_mesh, letter_params)]
+        self.active_index = 0
         self.Generate(1)
+        self.ResetCamera()
+
+    def SelectObject(self, i):
+        self.active_index = i
+        self.Notify()
+
+    def ResetCamera(self):
+        cam = OrbitCamera()
+        cam.target = (LetterD.OFFSET_X / 2.0, 0.0, self.items[0].params.height / 2.0)
+        cam.dist = 560.0
+        self.camera = cam
 
     def Subscribe(self, fn):
         self.listeners.append(fn)
@@ -33,24 +66,23 @@ class Scene:
             fn(fast)
 
     def Generate(self, seed, layers=1):
-        self.params = PartParams.FromSeed(int(seed), int(layers))
-        self.mesh = PartBuilder.Build(self.params)
-        self.M = Mat4.Identity()
-        self.chain = []
-        self._world = None
-        self.camera.target = (0.0, 0.0, self.params.height / 2.0)
+        params = PartParams.FromSeed(int(seed), int(layers))
+        self.items[0] = Item("Шестерёнка", PartBuilder.Build(params), params)
+        self.camera.target = (LetterD.OFFSET_X / 2.0, 0.0, params.height / 2.0)
         self.Notify()
 
     def Apply(self, name, op):
-        self.M = Mat4.Mul(op, self.M)
-        self.chain.append((name, op))
-        self._world = None
+        it = self.active
+        it.M = Mat4.Mul(op, it.M)
+        it.chain.append((name, op))
+        it._world = None
         self.Notify()
 
     def Reset(self):
-        self.M = Mat4.Identity()
-        self.chain = []
-        self._world = None
+        it = self.active
+        it.M = Mat4.Identity()
+        it.chain = []
+        it._world = None
         self.Notify()
 
     def Translate(self, dx, dy, dz):
@@ -74,9 +106,7 @@ class Scene:
         self.Notify()
 
     def World(self):
-        if self._world is None:
-            self._world = [Mat4.MulVec4(self.M, v)[:3] for v in self.mesh.Vertices]
-        return self._world
+        return self.active.World()
 
     def Report(self):
         r = Diagnostics.Report(self.mesh, self.M)

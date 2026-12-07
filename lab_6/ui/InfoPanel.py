@@ -21,11 +21,16 @@ class InfoPanel(ttk.LabelFrame):
         t = self.txt
         t.configure(state="normal")
         t.delete("1.0", "end")
-        t.insert("end", f"Seed = {p.seed}   слоёв по Z: {p.layers}\n")
-        t.insert("end", f"N = {p.n} зубьев   M = {p.m} углов отверстия\n")
-        t.insert("end", f"Rout = {p.r_out:g}   Rin = {p.r_in:.1f}   rhole = {p.r_hole:.1f}\n")
-        t.insert("end", f"Δ = ({p.dx:.1f}; {p.dy:.1f})   H = {p.height:.1f}\n")
-        t.insert("end", f"αtwist = {p.twist * 57.29578:.1f}°   ktaper = {p.taper:.3f}\n\n")
+        t.insert("end", f"Объект: {sc.active.name}\n")
+        if getattr(p, "kind", "gear") == "letter":
+            t.insert("end", f"Буква D: контур {2 * p.n} вершин, отверстие {p.m}\n")
+            t.insert("end", f"H = {p.height:.1f}\n\n")
+        else:
+            t.insert("end", f"Seed = {p.seed}   слоёв по Z: {p.layers}\n")
+            t.insert("end", f"N = {p.n} зубьев   M = {p.m} углов отверстия\n")
+            t.insert("end", f"Rout = {p.r_out:g}   Rin = {p.r_in:.1f}   rhole = {p.r_hole:.1f}\n")
+            t.insert("end", f"Δ = ({p.dx:.1f}; {p.dy:.1f})   H = {p.height:.1f}\n")
+            t.insert("end", f"αtwist = {p.twist * 57.29578:.1f}°   ktaper = {p.taper:.3f}\n\n")
         t.insert("end", f"V = {r['V']}   E = {r['E']}   F = {r['F']}\n")
         t.insert("end", f"(ожидалось V={ev}, E={ee}, F={ef})\n")
         t.insert("end", f"V − E + F = {r['V']} − {r['E']} + {r['F']} = {r['chi']}  ")

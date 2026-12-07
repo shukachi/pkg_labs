@@ -35,8 +35,9 @@ class OrthoView(tk.Canvas):
         w, h = max(self.winfo_width(), 50), max(self.winfo_height(), 50)
         self.delete("all")
         sc = self.scene
-        world = sc.World()
-        pts = [self.Project(p) for p in world]
+        worlds = [it.World() for it in sc.items]
+        projs = [[self.Project(p) for p in w_] for w_ in worlds]
+        pts = [p for pr in projs for p in pr]
         extra = [self.Project((0, 0, 0)), self.Project(sc.axis_p1), self.Project(sc.axis_p2)] if sc.show_axis \
             else [self.Project((0, 0, 0))]
         allp = pts + extra
@@ -54,16 +55,15 @@ class OrthoView(tk.Canvas):
 
         self._Grid(w, h, ox, oy, s)
         self._Axes(w, h, ox, oy, s)
-        tris = sc.mesh.Triangles
-        det = sc.MirrorDet()
-        res = Culling.Analyze(world, tris, det, ("dir", TO_VIEWER[self.plane]))
-        front_edges = Wireframe.VisibleEdges(tris, [r[2] for r in res])
-        for (a, b) in sc.mesh.Edges:
-            fa, fb = scr(pts[a]), scr(pts[b])
-            if (a, b) in front_edges:
-                self.create_line(*fa, *fb, fill="#1f3b73", width=1)
-            else:
-                self.create_line(*fa, *fb, fill="#c9d3e6", width=1)
+        for it, world, pr in zip(sc.items, worlds, projs):
+            tris = it.mesh.Triangles
+            res = Culling.Analyze(world, tris, Mat4.Det3(it.M), ("dir", TO_VIEWER[self.plane]))
+            front_edges = Wireframe.VisibleEdges(tris, [r[2] for r in res])
+            dark = "#1f3b73" if it.name == "Шестерёнка" else "#a4501a"
+            light = "#c9d3e6" if it.name == "Шестерёнка" else "#e8d3c4"
+            for (a, b) in it.mesh.Edges:
+                fa, fb = scr(pr[a]), scr(pr[b])
+                self.create_line(*fa, *fb, fill=dark if (a, b) in front_edges else light, width=1)
         if sc.show_axis:
             p, q = scr(self.Project(sc.axis_p1)), scr(self.Project(sc.axis_p2))
             for d0, d1 in Wireframe.Dashes(p, q, 8, 5):
