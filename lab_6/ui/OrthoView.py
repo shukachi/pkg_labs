@@ -25,7 +25,7 @@ class OrthoView(tk.Canvas):
         self.plane = plane
         self.P = Camera.PlaneMatrix(plane)
         self.bind("<Configure>", lambda e: self.Redraw())
-        scene.Subscribe(lambda fast=False: self.Redraw())
+        scene.Subscribe(lambda fast=False: None if fast else self.Redraw())
 
     def Project(self, p):
         q = Mat4.MulVec4(self.P, (p[0], p[1], p[2], 1.0))

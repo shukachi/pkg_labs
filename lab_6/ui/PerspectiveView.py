@@ -21,6 +21,7 @@ class PerspectiveView(tk.Canvas):
         self.drag = None
         self.after_id = None
         self.fast = False
+        self.pending = False
         self.bind("<Configure>", lambda e: self.Redraw(False))
         self.bind("<ButtonPress-1>", self._Down)
         self.bind("<B1-Motion>", self._Orbit)
@@ -72,6 +73,13 @@ class PerspectiveView(tk.Canvas):
             self.after_id = self.after(150, lambda: self._Settle())
         else:
             self.fast = False
+        # события мыши приходят чаще, чем рисуется кадр: объединяем их в один кадр
+        if not self.pending:
+            self.pending = True
+            self.after_idle(self._RenderPending)
+
+    def _RenderPending(self):
+        self.pending = False
         self._Render()
 
     def _Settle(self):
@@ -86,6 +94,8 @@ class PerspectiveView(tk.Canvas):
         W, H = max(self.winfo_width(), 80), max(self.winfo_height(), 80)
         t0 = time.perf_counter()
         scale = 2 if (self.fast and self.scene.mode == "solid") else 1
+        if self.fast and self.scene.mode == "solid" and W * H > 600 * 500:
+            scale = 3
         img, info = RenderFrame(self.scene, W, H, scale)
         self.last_ms = (time.perf_counter() - t0) * 1000.0
         self.delete("all")

@@ -18,7 +18,7 @@ class MatrixTable(ttk.LabelFrame):
         self.chain = tk.Label(self, text="", font=("Segoe UI", 8), justify="left", anchor="w",
                               fg="#444", wraplength=330)
         self.chain.pack(fill="x", padx=6, pady=(0, 4))
-        scene.Subscribe(lambda fast=False: self.Refresh())
+        scene.Subscribe(lambda fast=False: None if fast else self.Refresh())
         self.Refresh()
 
     def Refresh(self):

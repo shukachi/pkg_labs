@@ -11,7 +11,7 @@ class InfoPanel(ttk.LabelFrame):
         self.txt.pack(fill="both", expand=True, padx=4, pady=4)
         self.txt.tag_configure("ok", foreground="#1e8449", font=("Consolas", 9, "bold"))
         self.txt.tag_configure("bad", foreground="#c0392b", font=("Consolas", 9, "bold"))
-        scene.Subscribe(lambda fast=False: self.Refresh())
+        scene.Subscribe(lambda fast=False: None if fast else self.Refresh())
         self.Refresh()
 
     def Refresh(self):

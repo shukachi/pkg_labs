@@ -59,9 +59,8 @@ class Rasterizer:
         maxy = min(self.H - 1, int(math.ceil(max(y0, y1, y2))))
         if minx > maxx or miny > maxy:
             return
-        xs = np.arange(minx, maxx + 1) + 0.5
-        ys = np.arange(miny, maxy + 1) + 0.5
-        X, Y = np.meshgrid(xs, ys)
+        X = (np.arange(minx, maxx + 1) + 0.5)[None, :]
+        Y = (np.arange(miny, maxy + 1) + 0.5)[:, None]
         w0 = ((x1 - X) * (y2 - Y) - (x2 - X) * (y1 - Y)) / area
         w1 = ((x2 - X) * (y0 - Y) - (x0 - X) * (y2 - Y)) / area
         w2 = 1.0 - w0 - w1
